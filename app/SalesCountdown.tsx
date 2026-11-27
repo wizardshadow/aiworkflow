@@ -42,7 +42,7 @@ export default function SalesCountdown() {
   return (
     <div className="sales-bar" role="status" aria-live="polite">
       <p>
-        До закрытия продаж осталось{" "}
+        До закрытия набора осталось{" "}
         <b>{label ?? "—"}</b>
       </p>
     </div>
