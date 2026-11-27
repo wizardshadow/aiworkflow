@@ -5,6 +5,7 @@ import { lines, seatsLeftText } from "../lib/site-content";
 import DeferredExternalScripts from "./DeferredExternalScripts";
 import GetCourseEnrollWidget from "./GetCourseEnrollWidget";
 import ProgramModule from "./ProgramModule";
+import SalesCountdown from "./SalesCountdown";
 import SiteNoise from "./SiteNoise";
 import SitePreloader from "./SitePreloader";
 import SmoothScroll, { scrollToId } from "./SmoothScroll";
@@ -218,9 +219,15 @@ export default function Home() {
       .filter((el): el is HTMLElement => !!el);
     if (!sections.length) return;
     const ratios = new Map<string, number>();
-    const headerH = () =>
-      (document.querySelector(".header") as HTMLElement | null)?.offsetHeight ??
-      72;
+    const headerH = () => {
+      const bar =
+        (document.querySelector(".sales-bar") as HTMLElement | null)
+          ?.offsetHeight ?? 0;
+      const header =
+        (document.querySelector(".header") as HTMLElement | null)
+          ?.offsetHeight ?? 72;
+      return bar + header;
+    };
     const resolve = () => {
       if (navLock.current) {
         setActiveNav(navLock.current);
@@ -251,7 +258,7 @@ export default function Home() {
           ratios.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0);
         resolve();
       },
-      { rootMargin: "-76px 0px -48% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] }
+      { rootMargin: "-120px 0px -48% 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] }
     );
     sections.forEach((s) => io.observe(s));
     const onScroll = () => {
@@ -328,6 +335,7 @@ export default function Home() {
       <a href="#main" className="skip">
         Перейти к содержимому
       </a>
+      <SalesCountdown />
       <header className="header">
         <a href="#top" className="brand">
           AI WORKFLOW<span className="brand-mark">↗</span>

@@ -5,7 +5,7 @@ import Lenis from "lenis";
 
 let lenisInstance: Lenis | null = null;
 
-const HEADER_SCROLL_OFFSET = -76;
+const HEADER_SCROLL_OFFSET = -120;
 
 export function scrollToId(id: string, offset = HEADER_SCROLL_OFFSET) {
   const el = document.getElementById(id);
