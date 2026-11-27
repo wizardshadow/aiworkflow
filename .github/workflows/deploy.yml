@@ -28,8 +28,13 @@ jobs:
           cp -a fonts/. site/fonts/
           # McHost drops FTP data connections on directories whose names start with "_".
           cp -a _next/static/. site/next/static/
+          # Git HTML is exported for a /aiworkflow/ subpath. The live site is the domain root.
           find site -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) -print0 \
-            | xargs -0 sed -i 's|/_next/|/next/|g'
+            | xargs -0 sed -i \
+                -e 's|/aiworkflow/_next/|/next/|g' \
+                -e 's|/aiworkflow/next/|/next/|g' \
+                -e 's|/aiworkflow/|/|g' \
+                -e 's|/_next/|/next/|g'
           cp cpanel/api.php cpanel/bootstrap.php cpanel/index.php cpanel/visual.php site/cpanel/
           cp cpanel/cpanel.css cpanel/visual.css cpanel/.htaccess site/cpanel/
 
