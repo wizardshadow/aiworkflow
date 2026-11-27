@@ -21,12 +21,15 @@ jobs:
       - name: Stage site files
         run: |
           set -euo pipefail
-          mkdir -p site/assets site/fonts site/_next/static site/cpanel
+          mkdir -p site/assets site/fonts site/next/static site/cpanel
 
           cp index.html 404.html success.html content.json favicon.svg robots.txt sitemap.xml site/
           cp -a assets/. site/assets/
           cp -a fonts/. site/fonts/
-          cp -a _next/static/. site/_next/static/
+          # McHost drops FTP data connections on directories whose names start with "_".
+          cp -a _next/static/. site/next/static/
+          find site -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) -print0 \
+            | xargs -0 sed -i 's|/_next/|/next/|g'
           cp cpanel/api.php cpanel/bootstrap.php cpanel/index.php cpanel/visual.php site/cpanel/
           cp cpanel/cpanel.css cpanel/visual.css cpanel/.htaccess site/cpanel/
 
@@ -37,17 +40,19 @@ jobs:
 
           test -s site/index.html
           test -s site/cpanel/index.php
-          find site/_next/static/css -name 'index.*.css' -size +1k | grep -q .
+          find site/next/static/css -name 'index.*.css' -size +1k | grep -q .
           find site -type f | sort
 
-      - name: Upload over FTPS
+      - name: Upload over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
           server: ${{ secrets.FTPS_HOST }}
           username: ${{ secrets.FTPS_USER }}
           password: ${{ secrets.FTPS_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
+          security: loose
+          timeout: 120000
           local-dir: ./site/
           server-dir: ./
           dangerous-clean-slate: false
