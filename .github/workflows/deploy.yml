@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-modules-club
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to modules.club
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Stage site files
+        run: |
+          set -euo pipefail
+          mkdir -p site/assets site/fonts site/_next/static site/cpanel
+
+          cp index.html 404.html success.html content.json favicon.svg robots.txt sitemap.xml site/
+          cp -a assets/. site/assets/
+          cp -a fonts/. site/fonts/
+          cp -a _next/static/. site/_next/static/
+          cp cpanel/api.php cpanel/bootstrap.php cpanel/index.php cpanel/visual.php site/cpanel/
+          cp cpanel/cpanel.css cpanel/visual.css cpanel/.htaccess site/cpanel/
+
+          # Admin credentials stay on the server.
+          rm -f site/cpanel/config.local.php site/cpanel/config.example.php
+          # Live copy is edited in the admin panel. A git copy must not roll it back.
+          rm -f site/content.json
+
+          test -s site/index.html
+          test -s site/assets/aimain.webm
+          find site/_next/static/css -name 'index.*.css' -size +1k | grep -q .
+          find site -type f | sort
+
+      - name: Upload over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTPS_HOST }}
+          username: ${{ secrets.FTPS_USER }}
+          password: ${{ secrets.FTPS_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./site/
+          server-dir: ./
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.github/**
+            **/node_modules/**
+            **/content.json
+            **/cpanel/config.local.php
+            **/cpanel/config.example.php
