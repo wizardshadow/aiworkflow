@@ -335,7 +335,7 @@ export default function Home() {
       <a href="#main" className="skip">
         Перейти к содержимому
       </a>
-      <SalesCountdown />
+      <SalesCountdown countdown={c.countdown} />
       <header className="header">
         <a href="#top" className="brand">
           AI WORKFLOW<span className="brand-mark">↗</span>

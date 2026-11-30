@@ -70,6 +70,7 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? ''), ENT_QUOTES, 'UTF-
 
   const SECTIONS = [
     { id: 'seats', title: 'Места' },
+    { id: 'countdown', title: 'Обратный отсчёт' },
     { id: 'scripts', title: 'Скрипты' },
     { id: 'media', title: 'Медиа URL' },
     { id: 'hero', title: 'Hero' },
@@ -153,6 +154,15 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? ''), ENT_QUOTES, 'UTF-
   function collectFields(root = document) {
     root.querySelectorAll('[data-path]').forEach((el) => {
       const path = el.getAttribute('data-path');
+      if (el.type === 'checkbox' || el.getAttribute('data-kind') === 'bool') {
+        setPath(state.content, path, el.checked);
+        return;
+      }
+      if (el.getAttribute('data-kind') === 'moscow') {
+        const raw = String(el.value || '').trim();
+        setPath(state.content, path, raw ? raw.slice(0, 16) + ':00+03:00' : '2026-12-01T00:00:00+03:00');
+        return;
+      }
       let value = el.value;
       if (path === 'seats.remaining' || path === 'seats.total') {
         const n = parseInt(String(value).replace(/[^\d-]/g, ''), 10);
@@ -622,6 +632,23 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? ''), ENT_QUOTES, 'UTF-
       `;
     }
 
+    if (state.section === 'countdown') {
+      const cd = c.countdown || {};
+      const deadlineLocal = String(cd.deadline || '2026-12-01T00:00:00+03:00').slice(0, 16);
+      html = `
+        <h2>Обратный отсчёт</h2>
+        <p class="hint">Когда время выйдет, страница потемнеет и прокрутка остановится. Выключатель закрывает сайт сразу.</p>
+        <div class="field">
+          <label><input data-path="countdown.closed" data-kind="bool" type="checkbox" ${cd.closed === true ? 'checked' : ''} /> Закрыть сайт сейчас</label>
+        </div>
+        <div class="field">
+          <label for="countdown_deadline">Дата и время, до которых идёт отсчёт (МСК)</label>
+          <input id="countdown_deadline" data-path="countdown.deadline" data-kind="moscow" type="datetime-local" value="${escapeAttr(deadlineLocal)}" />
+        </div>
+        ${field('Текст уведомления', 'countdown.message', true)}
+      `;
+    }
+
     if (state.section === 'success') {
       html = `
         <h2>Страница success</h2>
@@ -669,6 +696,10 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? ''), ENT_QUOTES, 'UTF-
     if (!next.faq.labelLeft) next.faq.labelLeft = '09 / ВОПРОСЫ';
     if (!next.faq.labelRight) next.faq.labelRight = 'ДО ЗАПИСИ';
     if (!next.faq.heading) next.faq.heading = 'Коротко — до того как занять место.';
+    if (!next.countdown || typeof next.countdown !== 'object') next.countdown = {};
+    if (typeof next.countdown.closed !== 'boolean') next.countdown.closed = false;
+    if (!next.countdown.deadline) next.countdown.deadline = '2026-12-01T00:00:00+03:00';
+    if (!next.countdown.message) next.countdown.message = 'Большое спасибо за интерес к курсу, набор закрыт!';
     if (!Array.isArray(next.faq.items)) {
       next.faq.items = [
         { q: 'Нужно ли уметь кодить?', a: 'Нет. Ты ведёшь проект как дизайнер: бриф, решения, проверка. Агенты собирают, верстают и запускают по твоему заданию.' },

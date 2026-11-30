@@ -31,11 +31,22 @@ export type SeatsContent = {
   total: number;
 };
 
+export type CountdownContent = {
+  /** Ручной выключатель: сайт закрыт, даже если срок ещё не вышел. */
+  closed: boolean;
+  /** Момент закрытия, ISO с поясом. По умолчанию 1 декабря 2026, 00:00 МСК. */
+  deadline: string;
+  /** Текст модалки, когда набор закрыт. */
+  message: string;
+};
+
 export type SiteContent = {
   version: number;
   updatedAt: string;
   /** Единые места на весь лендинг. */
   seats: SeatsContent;
+  /** Обратный отсчёт и закрытие набора. */
+  countdown: CountdownContent;
   /** HTML/JS метрик — инжектится после load/idle в конец body. */
   externalScriptsHtml: string;
   nav: NavItem[];
@@ -193,6 +204,11 @@ export const DEFAULT_CONTENT: SiteContent = {
   seats: {
     remaining: 11,
     total: 20,
+  },
+  countdown: {
+    closed: false,
+    deadline: "2026-12-01T00:00:00+03:00",
+    message: "Большое спасибо за интерес к курсу, набор закрыт!",
   },
   externalScriptsHtml: "",
   nav: [
@@ -615,6 +631,24 @@ export function mergeSiteContent(
     ...DEFAULT_CONTENT,
     ...partial,
     seats: normalizeSeats(partial.seats),
+    countdown: {
+      ...DEFAULT_CONTENT.countdown,
+      ...partial.countdown,
+      closed:
+        typeof partial.countdown?.closed === "boolean"
+          ? partial.countdown.closed
+          : DEFAULT_CONTENT.countdown.closed,
+      deadline:
+        typeof partial.countdown?.deadline === "string" &&
+        partial.countdown.deadline.trim()
+          ? partial.countdown.deadline
+          : DEFAULT_CONTENT.countdown.deadline,
+      message:
+        typeof partial.countdown?.message === "string" &&
+        partial.countdown.message.trim()
+          ? partial.countdown.message
+          : DEFAULT_CONTENT.countdown.message,
+    },
     externalScriptsHtml:
       typeof partial.externalScriptsHtml === "string"
         ? partial.externalScriptsHtml

@@ -130,6 +130,15 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? 'admin'), ENT_QUOTES, 
   function collectFrom(root) {
     root.querySelectorAll('[data-path]').forEach((el) => {
       const path = el.getAttribute('data-path');
+      if (el.type === 'checkbox' || el.getAttribute('data-kind') === 'bool') {
+        setPath(state.content, path, el.checked);
+        return;
+      }
+      if (el.getAttribute('data-kind') === 'moscow') {
+        const raw = String(el.value || '').trim();
+        setPath(state.content, path, raw ? raw.slice(0, 16) + ':00+03:00' : '2026-12-01T00:00:00+03:00');
+        return;
+      }
       let value = el.value;
       if (path === 'seats.remaining' || path === 'seats.total') {
         const n = parseInt(String(value).replace(/[^\d-]/g, ''), 10);
@@ -193,6 +202,21 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? 'admin'), ENT_QUOTES, 
       `, `
         ${field('HTML / script', 'externalScriptsHtml', true)}
         <p class="ve-hint">Доверенный код админа. Не синхронный head.</p>
+      `),
+
+      blockShell('countdown', 'Таймер', 'Обратный отсчёт', `
+        <p class="ve-lead">${c.countdown?.closed ? 'Сайт закрыт вручную' : 'Сайт открыт до срока'}</p>
+        <p class="ve-meta">${escapeHtml(c.countdown?.deadline || '')}</p>
+        <p class="ve-meta">${escapeHtml(c.countdown?.message || '')}</p>
+      `, `
+        <div class="field">
+          <label><input data-path="countdown.closed" data-kind="bool" type="checkbox" ${c.countdown?.closed === true ? 'checked' : ''} /> Закрыть сайт сейчас</label>
+        </div>
+        <div class="field">
+          <label for="ve_countdown_deadline">Дата и время, до которых идёт отсчёт (МСК)</label>
+          <input id="ve_countdown_deadline" data-path="countdown.deadline" data-kind="moscow" type="datetime-local" value="${escapeAttr(String(c.countdown?.deadline || '2026-12-01T00:00:00+03:00').slice(0, 16))}" />
+        </div>
+        ${field('Текст уведомления', 'countdown.message', true)}
       `),
 
       blockShell('hero', 'Hero', 'Первый экран', `
@@ -617,6 +641,10 @@ $user = htmlspecialchars((string)($_SESSION['aw_user'] ?? 'admin'), ENT_QUOTES, 
     if (!next.faq.labelLeft) next.faq.labelLeft = '09 / ВОПРОСЫ';
     if (!next.faq.labelRight) next.faq.labelRight = 'ДО ЗАПИСИ';
     if (!next.faq.heading) next.faq.heading = 'Коротко — до того как занять место.';
+    if (!next.countdown || typeof next.countdown !== 'object') next.countdown = {};
+    if (typeof next.countdown.closed !== 'boolean') next.countdown.closed = false;
+    if (!next.countdown.deadline) next.countdown.deadline = '2026-12-01T00:00:00+03:00';
+    if (!next.countdown.message) next.countdown.message = 'Большое спасибо за интерес к курсу, набор закрыт!';
     if (!Array.isArray(next.faq.items)) {
       next.faq.items = [
         { q: 'Нужно ли уметь кодить?', a: 'Нет. Ты ведёшь проект как дизайнер: бриф, решения, проверка. Агенты собирают, верстают и запускают по твоему заданию.' },
