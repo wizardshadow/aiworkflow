@@ -7,6 +7,13 @@ let lenisInstance: Lenis | null = null;
 
 const HEADER_SCROLL_OFFSET = -120;
 
+export function setScrollLocked(locked: boolean) {
+  document.documentElement.classList.toggle("enrollment-closed", locked);
+  if (!lenisInstance) return;
+  if (locked) lenisInstance.stop();
+  else lenisInstance.start();
+}
+
 export function scrollToId(id: string, offset = HEADER_SCROLL_OFFSET) {
   const el = document.getElementById(id);
   if (!el) return;
